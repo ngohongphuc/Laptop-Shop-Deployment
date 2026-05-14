@@ -1,0 +1,6 @@
+[submodule "Project-TTCS-BE"]
+	path = Project-TTCS-BE
+	url = https://github.com/VuongQuocHung/Project-TTCS-BE.git
+[submodule "Project-TTCS-FE"]
+	path = Project-TTCS-FE
+	url = https://github.com/VuongQuocHung/Project-TTCS-FE.git

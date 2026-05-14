@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: ttcs_db
+    environment:
+      MYSQL_DATABASE: laptopshop
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./Project-TTCS-BE/backend
+      dockerfile: Dockerfile
+    container_name: ttcs_backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Cấu hình bảo mật (tự động có khi tải về)
+      - JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      - JWT_EXPIRATION=86400000
+      - JWT_REFRESH_EXPIRATION=604800000
+      
+      # Ghi đè DB connection để trỏ tới docker db thay vì localhost
+      - DB_URL=jdbc:mysql://db:3306/laptop_shop?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+      - SERVER_PORT=8080
+      # CORS: cho phép frontend gọi API
+      - FRONTEND_URL=http://localhost:3000
+    volumes:
+      - ./Project-TTCS-BE/laptop_data:/laptop_data
+      - ./Project-TTCS-BE/backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  frontend:
+    build:
+      context: ./Project-TTCS-FE/FE/project-ttcs-fe
+      dockerfile: Dockerfile
+    container_name: ttcs_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      # Next.js thường gọi API trực tiếp từ trình duyệt người dùng, 
+      # do đó cần dùng localhost chứ không phải tên service trong docker network.
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+    depends_on:
+      - backend
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
